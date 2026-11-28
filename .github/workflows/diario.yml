@@ -1,0 +1,29 @@
+name: Podcast Diario Catedra Capital
+on:
+  schedule:
+    - cron: '0 11 * * *'
+  workflow_dispatch:
+
+jobs:
+  generar-y-enviar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install google-genai edge-tts pydub
+      - env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: python podcast.py
+      - run: |
+          git config user.name "Bot Catedra"
+          git config user.email "bot@catedracapital.es"
+          git add historial_temas.json
+          git commit -m "Actualizar historial" || exit 0
+          git push
